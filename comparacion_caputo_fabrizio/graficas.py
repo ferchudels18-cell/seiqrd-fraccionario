@@ -133,18 +133,18 @@ def main():
     for phi in ORDENES:
         a, _ = m.coef(phi)
         print(f"{phi:5} | {a:.2f} |", resultados[phi][3] - m.V0)
-    print("\nMaxima |articulo - corregido| en t en (0, 60] y diferencia en t = 400 (S,E,I,Q,R,D)")
+    print("\nMaxima |articulo - corregido| en los nodos de 0,01 a 60 dias y diferencia en t = 400 (S,E,I,Q,R,D)")
     for phi in ORDENES:
         _, Yc, Ya, _ = resultados[phi]
         dmax = np.abs(Ya - Yc)[:, 1:].max(axis=1)
         Yc4 = m.corregido(phi, t_largo)[:, -1]
         Ya4 = m.articulo(phi, t_largo)[0][:, -1]
         print(f"{phi:5} | max {dmax} | t=400 {Ya4 - Yc4}")
-    print("\nPico de infectados (dia, valor) y fallecidos en t = 60:")
+    print("\nInfectados en t = 0,01 y t = 5 dias, y fallecidos en t = 60:")
     for phi in ORDENES:
         Yo, Yc, Ya, _ = resultados[phi]
         for nom, Y in (("ordinario", Yo), ("corregido", Yc), ("articulo", Ya)):
-            print(f"{phi:5} {nom:10} I(0+)={Y[2, 1]:8.1f}  D(60)={Y[5, -1]:8.1f}  I(5)={np.interp(5, t, Y[2]):7.1f}")
+            print(f"{phi:5} {nom:10} I(0,01)={Y[2, 1]:8.1f}  D(60)={Y[5, -1]:8.1f}  I(5)={np.interp(5, t, Y[2]):7.1f}")
 
 
 if __name__ == "__main__":

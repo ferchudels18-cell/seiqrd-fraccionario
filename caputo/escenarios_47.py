@@ -51,7 +51,7 @@ AQUI = Path(__file__).resolve().parent
 _TESIS = AQUI.parents[1] / "Capitulo_IV" / "redaccion" / "Figuras" / "Capitulo4" / "Simulaciones"
 # Dentro de la carpeta de la tesis se usa la carpeta de figuras del capitulo IV; en otro caso,
 # la carpeta figuras/ del repositorio.
-CARPETA = _TESIS if (AQUI.parents[1] / "Capitulo_IV").is_dir() else AQUI.parent / "figuras"
+CARPETA = _TESIS if (AQUI.parents[1] / "Capitulo_IV" / "redaccion" / "Capitulo4_completo.tex").is_file() else AQUI.parent / "figuras"
 CARPETA.mkdir(parents=True, exist_ok=True)
 CARPETA.mkdir(parents=True, exist_ok=True)
 

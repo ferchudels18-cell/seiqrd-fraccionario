@@ -40,7 +40,7 @@ AQUI = Path(__file__).resolve().parent
 _TESIS = AQUI.parents[1] / "Capitulo_IV" / "redaccion" / "Figuras" / "Capitulo4" / "Simulaciones"
 # Dentro de la carpeta de la tesis se usa la carpeta de figuras del capitulo IV; en otro caso,
 # la carpeta figuras/ del repositorio.
-CARPETA = _TESIS if (AQUI.parents[1] / "Capitulo_IV").is_dir() else AQUI.parent / "figuras"
+CARPETA = _TESIS if (AQUI.parents[1] / "Capitulo_IV" / "redaccion" / "Capitulo4_completo.tex").is_file() else AQUI.parent / "figuras"
 CARPETA.mkdir(parents=True, exist_ok=True)
 
 P = dict(lam=3.52, alp=1.7, bet=0.052, nu=2.0, xi=0.041, th=0.041, tau=0.2, dl=0.2, mu=0.0001)
@@ -94,7 +94,7 @@ def estado(u1, u2, phi, h):
     """Estado hacia adelante; u1, u2 son arreglos en la malla.
     Nota: el predictor (una correccion, esquema PECE) puede tomar valores negativos de I en el paso
     intermedio; los valores guardados son los corregidos. Con u = 0 y h = 0,025, I(60) difiere de
-    LSODA (rtol 1e-11) en menos de 1e-3 personas con phi = 1."""
+    LSODA (rtol 1e-10, atol 1e-8) en menos de 1e-3 personas con phi = 1."""
     N = int(round(TF / h))
     if len(u1) != N + 1 or len(u2) != N + 1:
         raise ValueError("los controles deben tener N + 1 nodos")

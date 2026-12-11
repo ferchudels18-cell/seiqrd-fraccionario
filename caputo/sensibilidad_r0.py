@@ -23,7 +23,7 @@ P = dict(lam=Fr("3.52"), alpha=Fr("1.7"), beta=Fr("0.052"), nu=Fr(2), xi=Fr("0.0
 _TESIS = Path(__file__).resolve().parent.parents[1] / "Capitulo_IV" / "redaccion" / "Figuras" / "Capitulo4" / "Simulaciones"
 # Dentro de la carpeta de la tesis se usa la carpeta de figuras del capitulo IV; en otro caso,
 # la carpeta figuras/ del repositorio.
-CARPETA = _TESIS if (Path(__file__).resolve().parent.parents[1] / "Capitulo_IV").is_dir() else Path(__file__).resolve().parent.parent / "figuras"
+CARPETA = _TESIS if (Path(__file__).resolve().parent.parents[1] / "Capitulo_IV" / "redaccion" / "Capitulo4_completo.tex").is_file() else Path(__file__).resolve().parent.parent / "figuras"
 CARPETA.mkdir(parents=True, exist_ok=True)
 PUBLICADO = {"alpha": 1, "beta": 0.001919, "mu": -0.000102, "xi": -0.018294, "nu": -0.892418, "tau": -0.892418}
 SIMBOLO = {"alpha": r"$\alpha$", "beta": r"$\beta$", "mu": r"$\mu$", "xi": r"$\xi$", "nu": r"$\nu$",
