@@ -128,17 +128,26 @@ for clave in ("t60", "t400"):
 print(f"   max Q = {resultados['ordinario']['maxQ']}, max R = {resultados['ordinario']['maxR']}")
 print(f"   RK4 frente a LSODA (relativa): {dif_rk};  balance de T: {resultados['ordinario']['balance_T']:.2e}")
 
-fig, ax = plt.subplots(2, 3, figsize=(10, 5.6))
-for i, a in enumerate(ax.flat):
-    a.plot(t_ref, Yord[:, i], color="#257de0", lw=2)
-    a.set_title(NOMBRES[i], fontsize=10.5, color=TINTA)
-    a.set_xlim(0, TF)
-    if i >= 3:
+# Las figuras se guardan de dos en dos (pares de grupos), para que cada grafico se vea grande.
+PARES = ((0, 1, "SE"), (2, 3, "IQ"), (4, 5, "RD"))
+plt.rcParams["font.size"] = 11.5
+
+
+def guardar(fig, nombre):
+    fig.savefig(CARPETA / nombre, dpi=300)
+    plt.close(fig)
+
+
+for i, j, suf in PARES:
+    fig, ax = plt.subplots(1, 2, figsize=(8, 3.3))
+    for a, k in zip(ax, (i, j)):
+        a.plot(t_ref, Yord[:, k], color="#257de0", lw=2)
+        a.set_title(NOMBRES[k], fontsize=12, color=TINTA)
+        a.set_xlim(0, TF)
         a.set_xlabel("Tiempo (días)")
-ax[0, 0].set_ylabel("Personas"); ax[1, 0].set_ylabel("Personas")
-fig.tight_layout()
-fig.savefig(CARPETA / "fig46_ordinario.png", dpi=300)
-plt.close(fig)
+        a.set_ylabel("Personas")
+    fig.tight_layout()
+    guardar(fig, f"fig46_ordinario_{suf}.png")
 
 # ---------------------------------------------------- B. figuras publicadas
 print("B. Figuras publicadas (phi = 1)")
@@ -192,28 +201,26 @@ phi = 0.70
 Yc, Ys = curvas_cf[phi]
 Yo_cf = ordinario(t_cf)
 COL = {"ord": "#191919", "salto": "#f47230", "C": "#257de0"}
-fig, ax = plt.subplots(2, 2, figsize=(9.5, 6.2))
-for fila, (i, nom) in enumerate(((2, "Infectados $I$"), (5, "Fallecidos $D$"))):
+for i, nom, suf in ((2, "Infectados $I$", "I"), (5, "Fallecidos $D$", "D")):
+    fig, ax = plt.subplots(1, 2, figsize=(8, 3.9))
     for col, lim in enumerate((3, TF)):
-        a = ax[fila, col]
+        a = ax[col]
         m = t_cf <= lim
         a.plot(t_cf[m], Yo_cf[m, i], color=COL["ord"], lw=1.4, ls="--", label="Ordinario ($\\phi=1$)")
         a.plot(t_cf[m], Yc[m, i], color=COL["C"], lw=2, label="Formulación modificada (desde $V_0$)")
         a.plot(t_cf[m][1:], Ys[m][1:, i], color=COL["salto"], lw=2, ls="-.", label="Rama con salto (desde $W_0$)")
         if col == 0:
-            a.plot([0], [V0[i]], "o", ms=5.5, mfc="white", mec=COL["salto"], mew=1.5, zorder=5)
-            a.plot([0], [Ys[0, i]], "o", ms=5.5, color=COL["salto"], zorder=5)
+            a.plot([0], [V0[i]], "o", ms=6, mfc="white", mec=COL["salto"], mew=1.5, zorder=5)
+            a.plot([0], [Ys[0, i]], "o", ms=6, color=COL["salto"], zorder=5)
         a.xaxis.set_major_formatter(COMA)
         a.set_xlim(-0.05 if col == 0 else -4, lim)
-        a.set_title(f"{nom}, primeros 3 días" if col == 0 else f"{nom}, 400 días", fontsize=10.5, color=TINTA)
-        if fila == 1:
-            a.set_xlabel("Tiempo (días)")
-ax[0, 0].set_ylabel("Personas"); ax[1, 0].set_ylabel("Personas")
-h_, l_ = ax[0, 0].get_legend_handles_labels()
-fig.legend(h_, l_, loc="lower center", ncol=3, fontsize=9.5, handlelength=3.5)
-fig.tight_layout(rect=(0, 0.06, 1, 1))
-fig.savefig(CARPETA / "fig46_cf_salto_vs_modificada.png", dpi=300)
-plt.close(fig)
+        a.set_title(f"{nom}, primeros 3 días" if col == 0 else f"{nom}, 400 días", fontsize=12, color=TINTA)
+        a.set_xlabel("Tiempo (días)")
+    ax[0].set_ylabel("Personas")
+    h_, l_ = ax[0].get_legend_handles_labels()
+    fig.legend(h_, l_, loc="lower center", ncol=3, fontsize=10, handlelength=3)
+    fig.tight_layout(rect=(0, 0.09, 1, 1))
+    guardar(fig, f"fig46_cf_{suf}.png")
 
 # ------------------------------------------------- D. pruebas del metodo PC
 print("D. Pruebas del predictor-corrector")
@@ -291,23 +298,22 @@ def etiqueta(p):
     return "$\\phi=1$" if p == 1.0 else f"$\\phi={p:.2f}$".replace(".", "{,}")
 
 
-for nombre, lim in (("fig46_caputo_ordenes.png", TF), ("fig46_caputo_inicio.png", 10.0)):
-    fig, ax = plt.subplots(2, 3, figsize=(10, 6.0))
-    for i, a in enumerate(ax.flat):
-        for p in ORDENES:
-            t3, Y3 = curvas[p]
-            m = t3 <= lim
-            a.plot(t3[m], Y3[m, i], color=AZULES[p], ls=ESTILO[p], lw=1.8, label=etiqueta(p))
-        a.set_title(NOMBRES[i], fontsize=10.5, color=TINTA)
-        a.set_xlim(0, lim)
-        if i >= 3:
+for base, lim in (("fig46_caputo", TF), ("fig46_caputo_inicio", 10.0)):
+    for i, j, suf in PARES:
+        fig, ax = plt.subplots(1, 2, figsize=(8, 3.8))
+        for a, k in zip(ax, (i, j)):
+            for p in ORDENES:
+                t3, Y3 = curvas[p]
+                m = t3 <= lim
+                a.plot(t3[m], Y3[m, k], color=AZULES[p], ls=ESTILO[p], lw=1.9, label=etiqueta(p))
+            a.set_title(NOMBRES[k], fontsize=12, color=TINTA)
+            a.set_xlim(0, lim)
             a.set_xlabel("Tiempo (días)")
-    ax[0, 0].set_ylabel("Personas"); ax[1, 0].set_ylabel("Personas")
-    h_, l_ = ax[0, 0].get_legend_handles_labels()
-    fig.legend(h_, l_, loc="lower center", ncol=5, fontsize=10, handlelength=4.5)
-    fig.tight_layout(rect=(0, 0.05, 1, 1))
-    fig.savefig(CARPETA / nombre, dpi=300)
-    plt.close(fig)
+            a.set_ylabel("Personas")
+        h_, l_ = ax[0].get_legend_handles_labels()
+        fig.legend(h_, l_, loc="lower center", ncol=5, fontsize=11, handlelength=4)
+        fig.tight_layout(rect=(0, 0.08, 1, 1))
+        guardar(fig, f"{base}_{suf}.png")
 
 (AQUI / "resultados_46.json").write_text(json.dumps(resultados, indent=1), encoding="utf-8")
 print(f"Listo en {time.time()-reloj:.0f} s. Figuras en {CARPETA}")

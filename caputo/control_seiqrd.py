@@ -341,15 +341,14 @@ def fig_controles(cand, nombre):
     plt.close(fig)
 
 
-def fig_estrategias(estr, nombre):
-    """Filas: E, I, Q, D; columnas: phi = 1 y phi = 0,70 (cada fila con la misma escala)."""
-    from matplotlib.ticker import LogLocator, NullFormatter
-    filas = [(1, "Expuestos $E$", False), (2, "Infectados $I$", True), (3, "En cuarentena $Q$", True),
-             (5, "Fallecidos $D$", False)]
-    fig, ax = plt.subplots(4, 2, figsize=(8, 10.8), sharey="row")
-    for c, phi in enumerate((1.0, 0.70)):
-        for fi, (j, tit, log) in enumerate(filas):
-            a = ax[fi, c]
+def fig_estrategias(estr, base):
+    """Una figura por grupo (E, I, Q, D), con phi = 1 y phi = 0,70 lado a lado y la misma escala."""
+    from matplotlib.ticker import LogLocator, MaxNLocator, NullFormatter
+    filas = [(1, "Expuestos $E$", False, "E"), (2, "Infectados $I$", True, "I"),
+             (3, "En cuarentena $Q$", True, "Q"), (5, "Fallecidos $D$", False, "D")]
+    for j, tit, log, suf in filas:
+        fig, ax = plt.subplots(1, 2, figsize=(8.5, 4.3), sharey=True)
+        for a, phi in zip(ax, (1.0, 0.70)):
             for clave in ("sin", "u2", "const", "conj", "u1"):   # u1 al final: casi coincide con el candidato
                 t, Y = estr[phi][clave]
                 a.plot(t, Y[:, j], **EST[clave])
@@ -362,20 +361,17 @@ def fig_estrategias(estr, nombre):
                 a.yaxis.set_major_formatter(MILES)
                 a.yaxis.set_minor_formatter(NullFormatter())
             else:
-                from matplotlib.ticker import MaxNLocator
                 a.yaxis.set_major_locator(MaxNLocator(6))
                 a.yaxis.set_major_formatter(MILES)
-            if fi == 3:
-                a.set_xlabel("Tiempo (días)")
-        for fi, (_, _, log) in enumerate(filas):
-            ax[fi, 0].set_ylabel("Personas (escala log.)" if log else "Personas")
-    h, l = ax[0, 0].get_legend_handles_labels()
-    orden = [l.index(EST[k]["label"]) for k in ("sin", "u1", "u2", "const", "conj")]
-    h, l = [h[i] for i in orden], [l[i] for i in orden]
-    fig.legend(h, l, loc="lower center", ncol=3, fontsize=13, handlelength=3.5, bbox_to_anchor=(0.5, 0.0))
-    fig.tight_layout(rect=(0, 0.065, 1, 1))
-    fig.savefig(CARPETA / nombre, dpi=300)
-    plt.close(fig)
+            a.set_xlabel("Tiempo (días)")
+        ax[0].set_ylabel("Personas (escala log.)" if log else "Personas")
+        h, l = ax[0].get_legend_handles_labels()
+        orden = [l.index(EST[k]["label"]) for k in ("sin", "u1", "u2", "const", "conj")]
+        h, l = [h[i] for i in orden], [l[i] for i in orden]
+        fig.legend(h, l, loc="lower center", ncol=3, fontsize=12.5, handlelength=3.5, bbox_to_anchor=(0.5, 0.0))
+        fig.tight_layout(rect=(0, 0.15, 1, 1))
+        fig.savefig(CARPETA / f"{base}_{suf}.png", dpi=300)
+        plt.close(fig)
 
 
 # ----------------------------------------------------------------------------- principal
@@ -480,5 +476,5 @@ if __name__ == "__main__":
     res["R0_max_control"] = float(r0_control(1, 1))
     (AQUI / "resultados_48.json").write_text(json.dumps(res, indent=1, ensure_ascii=False, allow_nan=False), encoding="utf-8")
     fig_controles(cand, "fig48_controles.png")
-    fig_estrategias(estr, "fig48_estrategias.png")
+    fig_estrategias(estr, "fig48_estrategias")
     print(f"Listo en {time.time() - reloj:.0f} s")

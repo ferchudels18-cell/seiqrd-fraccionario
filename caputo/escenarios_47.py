@@ -24,7 +24,8 @@ sistema linealizado del bloque infectado en [0, 50] y pendiente de log I (dias 5
 frente al valor propio dominante.
 
 Figuras (PNG, 300 dpi) en Capitulo_IV/redaccion/Figuras/Capitulo4/Simulaciones (o en figuras/ del repositorio):
-  fig47_alfa_nu.png, fig47_datos_theta.png, fig47_umbral.png
+  fig47_alfa_nu.png (completa) y, por variable con phi = 1 y 0,70 lado a lado,
+  fig47_I0_{E,I,Q}.png, fig47_theta_{Q,R,D}.png y fig47_umbral_{E,I,Q}.png
 Resultados numericos: resultados_47.json
 Convencion: derivada de Caputo con escala temporal de referencia de un dia; los coeficientes
 conservan sus valores numericos al cambiar phi (tasas en dia^-phi y lambda en personas dia^-phi).
@@ -341,16 +342,7 @@ def figura(filas, nombre):
     for g in {f[0] for f in filas}:
         idx = [r for r, f in enumerate(filas) if f[0] == g]
         for c in range(3):
-            i = filas[idx[0]][2][c]
-            vals = np.concatenate([curvas[(g, etq, filas[r][1])][1][curvas[(g, etq, filas[r][1])][0] >= 1.0, i]
-                                   for r in idx for etq, _, _ in GRUPOS[g]])
-            tope = max(curvas[(g, etq, filas[r][1])][1][:, i].max() for r in idx for etq, _, _ in GRUPOS[g])
-            if i in LOG:
-                pos = vals[np.isfinite(vals) & (vals > 0)]
-                # margen de 0,03 decadas para que las curvas que tocan una potencia de 10 no queden en el borde
-                lim = (10 ** (np.floor(np.log10(pos.min())) - 0.03), 10 ** (np.ceil(np.log10(tope)) + 0.03))
-            else:
-                lim = (0, 1.05 * tope)
+            lim = limites(g, [filas[r][1] for r in idx], filas[idx[0]][2][c])
             for r in idx:
                 ax[r, c].set_ylim(*lim)
     fig.tight_layout()
@@ -358,10 +350,50 @@ def figura(filas, nombre):
     plt.close(fig)
 
 
+def limites(g, phis, i):
+    """Escala comun de la variable i en los ordenes phis del grupo g."""
+    vals = np.concatenate([curvas[(g, etq, p)][1][curvas[(g, etq, p)][0] >= 1.0, i]
+                           for p in phis for etq, _, _ in GRUPOS[g]])
+    tope = max(curvas[(g, etq, p)][1][:, i].max() for p in phis for etq, _, _ in GRUPOS[g])
+    if i in LOG:
+        pos = vals[np.isfinite(vals) & (vals > 0)]
+        # margen de 0,03 decadas para que las curvas que tocan una potencia de 10 no queden en el borde
+        return 10 ** (np.floor(np.log10(pos.min())) - 0.03), 10 ** (np.ceil(np.log10(tope)) + 0.03)
+    return 0, 1.05 * tope
+
+
+def figura_par(g, i, nombre):
+    """Una variable i del grupo g, con phi = 1 y phi = 0,70 lado a lado y la misma escala."""
+    fig, ax = plt.subplots(1, 2, figsize=(8.5, 3.9), sharey=True)
+    lim = limites(g, (1.0, 0.70), i)
+    for a, phi in zip(ax, (1.0, 0.70)):
+        for k, (etq, _, _) in enumerate(GRUPOS[g]):
+            t, Y = curvas[(g, etq, phi)]
+            m0 = Y[:, i] > 0 if i in LOG else slice(None)
+            a.plot(t[m0], Y[m0, i], lw=1.9, label=f"${SIMBOLO[g]}={etq.replace(',', '{,}')}$", **ESTILO[k])
+        if i in LOG:
+            a.set_yscale("log")
+        else:
+            a.yaxis.set_major_formatter(COMA)
+        a.set_ylim(*lim)
+        a.set_xlim(0, TF)
+        a.set_title(f"{NOMBRES[i]}, {ORDEN_TXT[phi]}", fontsize=13, color=TINTA)
+        a.set_xlabel("Tiempo (días)")
+    ax[0].set_ylabel("Personas" + (" (escala log.)" if i in LOG else ""))
+    h, l = ax[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=3, fontsize=12.5, handlelength=3.2)
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    fig.savefig(CARPETA / nombre, dpi=300)
+    plt.close(fig)
+
+
 EIQ, QRD = (1, 2, 3), (3, 4, 5)
+LETRA = {1: "E", 2: "I", 3: "Q", 4: "R", 5: "D"}
+# la figura de alfa y nu se mantiene completa; las demas se guardan por variable
 figura([("alfa", 1.0, EIQ), ("alfa", 0.70, EIQ), ("nu", 1.0, EIQ), ("nu", 0.70, EIQ)], "fig47_alfa_nu.png")
-figura([("I0", 1.0, EIQ), ("I0", 0.70, EIQ), ("theta", 1.0, QRD), ("theta", 0.70, QRD)], "fig47_datos_theta.png")
-figura([("umbral", 1.0, EIQ), ("umbral", 0.70, EIQ)], "fig47_umbral.png")
+for g, cols in (("I0", EIQ), ("theta", QRD), ("umbral", EIQ)):
+    for i in cols:
+        figura_par(g, i, f"fig47_{g}_{LETRA[i]}.png")
 
 (AQUI / "resultados_47.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
 print(f"Listo en {time.time() - reloj:.0f} s")
